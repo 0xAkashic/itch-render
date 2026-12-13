@@ -1,0 +1,75 @@
+name: Itch full render (round5)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - {chunk: 1, range: "1-82"}
+          - {chunk: 2, range: "83-164"}
+          - {chunk: 3, range: "165-246"}
+          - {chunk: 4, range: "247-328"}
+          - {chunk: 5, range: "329-410"}
+          - {chunk: 6, range: "411-492"}
+          - {chunk: 7, range: "493-574"}
+          - {chunk: 8, range: "575-656"}
+          - {chunk: 9, range: "657-738"}
+          - {chunk: 10, range: "739-820"}
+          - {chunk: 11, range: "821-902"}
+          - {chunk: 12, range: "903-983"}
+          - {chunk: 13, range: "984-1064"}
+          - {chunk: 14, range: "1065-1145"}
+          - {chunk: 15, range: "1146-1226"}
+          - {chunk: 16, range: "1227-1307"}
+          - {chunk: 17, range: "1308-1388"}
+          - {chunk: 18, range: "1389-1469"}
+          - {chunk: 19, range: "1470-1550"}
+          - {chunk: 20, range: "1551-1631"}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender 5.2.5
+        run: |
+          curl -L -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+          tar -xf blender.tar.xz
+          echo "$PWD/blender-5.2.5-linux-x64" >> $GITHUB_PATH
+          ./blender-5.2.5-linux-x64/blender --version
+      - name: Install MPFB2 extension + assets
+        run: |
+          blender -c extension install -s -e mpfb
+          mkdir -p mpfb_pack
+          curl -L -o mpfb_pack/makehuman_system_assets_cc0.zip http://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip
+          curl -L -o mpfb_pack/faceunits01.zip https://files.makehumancommunity.org/functional/faceunits01.zip
+          blender -b -P mpfb_loadpack.py -- mpfb_pack/makehuman_system_assets_cc0.zip
+          blender -b -P mpfb_loadpack.py -- mpfb_pack/faceunits01.zip
+          ls ~/.config/blender/5.2/extensions/.user/blender_org/mpfb/data/
+      - name: Rebuild scene from stages 00-04 (no old blend)
+        working-directory: package
+        run: |
+          rm -rf build frames
+          pip install --quiet pillow numpy
+          for st in 00_paint_tee.py 01_character.py 02_set.py 03_anatomy.py 04_animation.py; do
+            echo "STAGE $st"; blender -b --factory-startup --python $st
+          done
+          ls -lh build/
+      - name: Finalize (06, packs textures, checks voice + approval)
+        working-directory: package
+        run: blender -b --python 06_finalize.py
+      - name: Render chunk ${{ matrix.chunk }} frames ${{ matrix.range }}
+        working-directory: package
+        run: blender -b build/Sakibulu_itch_FINAL.blend --python 07_render_full.py -- "${{ matrix.range }}"
+      - name: Count frames
+        working-directory: package
+        run: ls frames/k_*.png | wc -l; ls frames/ | head; ls frames/ | tail
+      - uses: actions/upload-artifact@v4
+        with:
+          name: itch-frames-chunk-${{ matrix.chunk }}-${{ matrix.range }}
+          path: package/frames/k_*.png
+          retention-days: 30
+          if-no-files-found: error
