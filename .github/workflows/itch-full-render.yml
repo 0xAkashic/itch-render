@@ -34,9 +34,18 @@ jobs:
           - {chunk: 20, range: "1551-1631"}
     steps:
       - uses: actions/checkout@v4
+      - name: Install ffmpeg (ffprobe for stage 04/06)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          ffprobe -version | head -1
       - name: Install Blender 5.2.5
         run: |
-          curl -L -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+          for i in 1 2 3; do
+            curl -L --retry 3 -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+            SIZE=$(stat -c%s blender.tar.xz); echo "blender.tar.xz bytes=$SIZE"
+            if [ "$SIZE" -gt 100000000 ]; then break; fi
+            echo "download too small, retry $i"; sleep 10
+          done
           tar -xf blender.tar.xz
           echo "$PWD/blender-5.2.5-linux-x64" >> $GITHUB_PATH
           ./blender-5.2.5-linux-x64/blender --version
