@@ -1,0 +1,3 @@
+APPROVED 2026-12-13
+Akash approved round-5 gate stills: "Still ঠিক আছে, full render করো" (2026-12-13 17:05 Asia/Dhaka).
+Full render authorised: 1631 frames, 720x1280, 30fps, Cycles 16 samples OIDN.
