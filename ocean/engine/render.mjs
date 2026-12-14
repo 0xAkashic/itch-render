@@ -44,9 +44,15 @@ const exe = [process.env.R3D_BROWSER, process.env.TOONWORLD_BROWSER, 'C:/Program
   'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
   '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && fs.existsSync(p));
 if (!exe) { console.error('No Edge or Chrome found. Set R3D_BROWSER to a Chromium browser executable.'); process.exit(1); }
-// --use-angle=d3d11 puts WebGL on the real GPU on Windows (5-10x faster than software). Harmless elsewhere.
+// --use-angle=d3d11 puts WebGL on the real GPU on Windows only; on Linux CI it can kill
+// the GPU process / WebGL context, so use SwiftShader explicitly there.
+const angleArgs = process.platform === 'win32'
+  ? ['--enable-gpu-rasterization', '--use-angle=d3d11']
+  : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const browser = await puppeteer.launch({ executablePath: exe, headless: 'new', protocolTimeout: 600000,
-  args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-gpu-rasterization', '--use-angle=d3d11', '--enable-unsafe-swiftshader', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--window-size=1200,1000'] });
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--no-first-run',
+    '--disable-extensions', '--ignore-gpu-blocklist', ...angleArgs,
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--window-size=1200,1000'] });
 const page = await browser.newPage();
 // serve the CDN imports from engine/node_modules (fast, offline, pinned versions)
 const CDN = [[/^https:\/\/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, 'node_modules/three/'], [/^https:\/\/cdn\.jsdelivr\.net\/npm\/@fontsource\/montserrat@[^/]+\//, 'node_modules/@fontsource/montserrat/']];
