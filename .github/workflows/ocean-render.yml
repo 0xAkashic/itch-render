@@ -32,7 +32,9 @@ jobs:
           curl -sL -o ocean/build/NotoSansBengali-Bold.woff2 https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-bengali@5/files/noto-sans-bengali-bengali-700-normal.woff2
           curl -sL -o ocean/build/NotoSansBengali-SemiBold.woff2 https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-bengali@5/files/noto-sans-bengali-bengali-600-normal.woff2
           ls -la ocean/build/
-      - name: Check tools
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+        - name: Check tools
         run: |
           which google-chrome ffmpeg node
           google-chrome --version
