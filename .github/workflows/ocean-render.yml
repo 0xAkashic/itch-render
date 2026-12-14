@@ -34,7 +34,7 @@ jobs:
           ls -la ocean/build/
       - name: Install ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-        - name: Check tools
+      - name: Check tools
         run: |
           which google-chrome ffmpeg node
           google-chrome --version
